@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! SigmaOS-flatpak-builder: flatpak builder component model.
 //!
 //! Real implementation: builders, events, validation, deterministic storage.
