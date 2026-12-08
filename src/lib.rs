@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! SigmaOS-flatpak-builder — flatpak manifest parser & validator.
 //!
 //! Parses flatpak-builder JSON manifests: app-id, runtime, sdk,
