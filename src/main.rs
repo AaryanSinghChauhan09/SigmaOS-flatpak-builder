@@ -1,164 +1,74 @@
-//! SigmaOS-flatpak-builder — CLI over the persistent builder store.
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! sigmaos-fpb — flatpak manifest CLI.
 //!
-//! Commands:
-//!   builder add <id> <name> [kind] [detail]
-//!   builder list
-//!   event add <id> <subject> [detail] [timestamp]
-//!   event list
-//!   stats
-//!
-//! Store location: `--store PATH`, `$SIGMAOS_FLATPAK_BUILDER_STORE`, else
-//! `$XDG_STATE_HOME/sigmaos/flatpak-builder.db`.
+//! Usage:
+//!   sigmaos-fpb show <manifest.json>
+//!   sigmaos-fpb validate <manifest.json>
+//!   sigmaos-fpb modules <manifest.json>
+//!   sigmaos-fpb finish-args <manifest.json>
 
-use std::path::PathBuf;
+use flatpak_builder as lib;
 use std::process::ExitCode;
-use std::time::{SystemTime, UNIX_EPOCH};
-
-use flatpak_builder::{Builder, Event, FlatpakBuilder};
-
-fn fail(msg: impl std::fmt::Display) -> ExitCode {
-    eprintln!("sigmaos-flatpak-builder: {msg}");
-    ExitCode::FAILURE
-}
-
-fn usage() -> ! {
-    eprintln!(
-        "usage: sigmaos-flatpak-builder [--store PATH] <command>\n\
-         \n\
-         commands:\n\
-         \x20 builder add <id> <name> [kind] [detail]\n\
-         \x20 builder list\n\
-         \x20 event add <id> <subject> [detail] [timestamp]\n\
-         \x20 event list\n\
-         \x20 stats"
-    );
-    std::process::exit(2);
-}
-
-fn store_path(args: &[String]) -> Result<(PathBuf, Vec<String>), ExitCode> {
-    let mut path = std::env::var("SIGMAOS_FLATPAK_BUILDER_STORE")
-        .map(PathBuf::from)
-        .ok()
-        .or_else(|| {
-            std::env::var("XDG_STATE_HOME")
-                .ok()
-                .map(|d| PathBuf::from(d).join("sigmaos/flatpak-builder.db"))
-        })
-        .or_else(|| {
-            std::env::var("HOME")
-                .ok()
-                .map(|h| PathBuf::from(h).join(".local/state/sigmaos/flatpak-builder.db"))
-        })
-        .unwrap_or_else(|| PathBuf::from("flatpak-builder.db"));
-    let mut rest = Vec::new();
-    let mut it = args.iter();
-    while let Some(a) = it.next() {
-        if a == "--store" {
-            match it.next() {
-                Some(p) => path = PathBuf::from(p),
-                None => return Err(fail("--store requires a path")),
-            }
-        } else {
-            rest.push(a.clone());
-        }
-    }
-    Ok((path, rest))
-}
-
-fn now() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0)
-}
 
 fn main() -> ExitCode {
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    if args.iter().any(|a| a == "--help" || a == "-h") {
-        usage();
+    let args: Vec<String> = std::env::args().collect();
+    if args.len() < 3 {
+        eprintln!("usage: sigmaos-fpb <show|validate|modules|finish-args> <manifest.json>");
+        return ExitCode::from(2);
     }
-    let (path, rest) = match store_path(&args) {
-        Ok(v) => v,
-        Err(code) => return code,
-    };
-    let mut store = match FlatpakBuilder::load_from(&path) {
-        Ok(s) => s,
-        Err(e) => return fail(format!("cannot load {}: {e}", path.display())),
-    };
-    let (cmd, rest) = match rest.split_first() {
-        Some((c, sub)) => (c.as_str(), sub),
-        None => usage(),
-    };
-
-    let mut dirty = false;
-    match cmd {
-        "builder" => match rest.first().map(String::as_str) {
-            Some("add") => {
-                let (id, name) = match (rest.get(1), rest.get(2)) {
-                    (Some(i), Some(n)) => (i.clone(), n.clone()),
-                    _ => usage(),
-                };
-                let kind = rest.get(3).cloned().unwrap_or_else(|| "default".into());
-                let detail = rest.get(4).cloned().unwrap_or_default();
-                match store.add_builder(Builder {
-                    id,
-                    name,
-                    kind,
-                    detail,
-                }) {
-                    Ok(()) => dirty = true,
-                    Err(e) => return fail(e),
-                }
-            }
-            Some("list") => {
-                for it in store.builders() {
-                    println!("{}\t{}\t{}\t{}", it.id, it.name, it.kind, it.detail);
-                }
-            }
-            _ => usage(),
-        },
-        "event" => match rest.first().map(String::as_str) {
-            Some("add") => {
-                let (id, subject) = match (rest.get(1), rest.get(2)) {
-                    (Some(i), Some(s)) => (i.clone(), s.clone()),
-                    _ => usage(),
-                };
-                let detail = rest.get(3).cloned().unwrap_or_default();
-                let timestamp = match rest.get(4) {
-                    Some(t) => match t.parse::<u64>() {
-                        Ok(v) => v,
-                        Err(_) => return fail(format!("invalid timestamp: {t}")),
-                    },
-                    None => now(),
-                };
-                match store.add_event(Event {
-                    id,
-                    subject,
-                    detail,
-                    timestamp,
-                }) {
-                    Ok(()) => dirty = true,
-                    Err(e) => return fail(e),
-                }
-            }
-            Some("list") => {
-                for e in store.events() {
-                    println!("{}\t{}\t{}\t{}", e.id, e.subject, e.timestamp, e.detail);
-                }
-            }
-            _ => usage(),
-        },
-        "stats" => {
-            println!("builders: {}", store.builder_count());
-            println!("events: {}", store.event_count());
+    let m = match lib::load(std::path::Path::new(&args[2])) {
+        Ok(m) => m,
+        Err(e) => {
+            eprintln!("{}: {e}", args[2]);
+            return ExitCode::FAILURE;
         }
-        _ => usage(),
-    }
-
-    if dirty {
-        if let Err(e) = store.save_to(&path) {
-            return fail(format!("cannot save {}: {e}", path.display()));
+    };
+    match args[1].as_str() {
+        "show" => {
+            println!("app-id:          {}", m.app_id);
+            println!("runtime:         {} {}", m.runtime, m.runtime_version);
+            println!("sdk:             {}", m.sdk);
+            println!("command:         {}", m.command);
+            println!("modules:         {}", m.modules.len());
+            println!("finish-args:     {}", m.finish_args.len());
+            println!("cleanup:         {}", m.cleanup.join(", "));
+            if let Some(r) = &m.rename_desktop_file {
+                println!("rename-desktop:  {r}");
+            }
+            ExitCode::SUCCESS
+        }
+        "validate" => {
+            let v = lib::validate(&m);
+            if v.is_empty() {
+                println!("{}: OK", m.app_id);
+                ExitCode::SUCCESS
+            } else {
+                for w in &v {
+                    println!("WARN {w}");
+                }
+                ExitCode::FAILURE
+            }
+        }
+        "modules" => {
+            for m in &m.modules {
+                println!(
+                    "{:<20} {:<20} {} src(s)",
+                    m.name,
+                    m.buildsystem,
+                    m.sources.len()
+                );
+            }
+            ExitCode::SUCCESS
+        }
+        "finish-args" => {
+            for a in &m.finish_args {
+                println!("{a}");
+            }
+            ExitCode::SUCCESS
+        }
+        _ => {
+            eprintln!("usage: sigmaos-fpb <show|validate|modules|finish-args> <manifest.json>");
+            ExitCode::from(2)
         }
     }
-    ExitCode::SUCCESS
 }
