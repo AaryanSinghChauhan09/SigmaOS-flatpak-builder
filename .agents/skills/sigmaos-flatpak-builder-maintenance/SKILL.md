@@ -1,6 +1,6 @@
 ---
 name: sigmaos-flatpak-builder-maintenance
-description: Maintain SigmaOS-flatpak-builder (system): Flatpak Builder
+description: "Maintain SigmaOS-flatpak-builder (system): Flatpak Builder"
 ---
 
 # SigmaOS-flatpak-builder Maintenance & Parity Skill
