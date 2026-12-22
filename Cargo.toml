@@ -3,7 +3,7 @@ name = "SigmaOS-flatpak-builder"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "SigmaOS flatpak-builder component - deployment"
+description = "Flatpak Builder"
 
 [lib]
 name = "flatpak_builder"
