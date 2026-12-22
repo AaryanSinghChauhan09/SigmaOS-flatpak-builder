@@ -1,6 +1,6 @@
 # SigmaOS-flatpak-builder Component Wiki
 
-Flatpak Builder
+Flatpak manifest parser & validator.
 
 ## Component contract
 

@@ -3,7 +3,7 @@ name = "SigmaOS-flatpak-builder"
 tier = 2
 stability = "beta"
 language = "rust"
-description = "Flatpak Builder"
+description = "Flatpak manifest parser & validator."
 upstream = []
 
 [contract]

@@ -1,10 +1,10 @@
 # SigmaOS-flatpak-builder
 
-Flatpak Builder
+Flatpak manifest parser & validator.
 
 ## Overview
 
-`SigmaOS-flatpak-builder` — Flatpak Builder. It follows the fleet-wide
+`SigmaOS-flatpak-builder` — Flatpak manifest parser & validator.. It follows the fleet-wide
 engineering principles: single responsibility, fail-fast errors, secure
 defaults, AAA-tested code, and SigmaOS identity only.
 

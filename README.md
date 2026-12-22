@@ -1,6 +1,6 @@
 # SigmaOS-flatpak-builder
 
-- **Description:** Flatpak Builder
+- **Description:** Flatpak manifest parser & validator.
 - **Language:** rust · **Maturity:** Implemented
 - **Implementation:** Rust crate — 2 source file(s), ~483 non-empty LOC
 - **Tests:** `tests/` present
