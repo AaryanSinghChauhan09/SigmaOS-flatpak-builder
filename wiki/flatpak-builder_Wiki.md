@@ -4,7 +4,7 @@ Flatpak Builder
 
 ## Component contract
 
-- **Provides:** component
+- **Provides:** `sigmaos-flatpak-builder`
 - **Maturity:** Implemented
 - **Language:** rust
 
